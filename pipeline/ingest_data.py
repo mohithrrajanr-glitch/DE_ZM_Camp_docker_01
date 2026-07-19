@@ -2,7 +2,7 @@
 # coding: utf-8
 
 import pandas as pd
-import os
+import click
 from tqdm.auto import tqdm
 import math
 from sqlalchemy import create_engine,text
@@ -63,7 +63,7 @@ def ingest_data(
         if_exists="replace",
         index=False,
     )
-   print(f"target_table:{target_table} created")
+   click.echo(f"target_table:{target_table} created")
    first_chunk.to_sql(
         name=target_table,
         con=engine,
@@ -71,11 +71,11 @@ def ingest_data(
         index=False,
         chunksize=chunksize
     )
-   print(f"first chuck inserted to target_table:"
+   click.echo(f"first chuck inserted to target_table:"
          f"{len(first_chunk):,} rows to {target_table} ")
    total_rows =len(df_raw)
    total_chunks =math.ceil(total_rows/chunksize)
-   print(f"total rows:{total_rows} and total_chunks:{total_chunks}")
+   click.echo(f"total rows:{total_rows} and total_chunks:{total_chunks}")
    for df_chunk in tqdm(df_iter,total=total_chunks):
        df_chunk.to_sql(
           name=target_table,
@@ -85,28 +85,31 @@ def ingest_data(
           chunksize=chunksize
         )
        tqdm.write (f"inserted chunk: {len(df_chunk)}")
-   print (f"done inserting to :{target_table}")
+   click.echo (f"done inserting to :{target_table}")
 
-def run():
-    year =2021
-    month =1
-    pg_user ='root'
-    pg_user_pw ='root'
-    pg_host ='localhost'
-    pg_port =5432
-    pg_db='ny_taxi'
-    #pg_mount='/var/lib/postgresql'
-    chunksize =100_000
-    target_table='yellow_taxi_data'
+@click.command()
+@click.option('--year',default=2020,help='year of the data to ingest')
+@click.option('--month',default=1,help='month of the data to ingest')
+@click.option('--pg_user',default='root',help='Postgres username')
+@click.option('--pg_user_pw',default='root',help='Postgres password')
+@click.option('--pg_host',default='localhost',help='Postgres host')
+@click.option('--pg_port',default=5432,help='Postgres port')
+@click.option('--pg_db',default='ny_taxi',help='Postgres database name')
+@click.option('--chunksize',default=100_000,help='number of rows to insert at a time')
+@click.option('--target_table',default='yellow_taxi_data',help='target table name in Postgres')
 
+def run(
+    year,month,pg_user,pg_user_pw,pg_host,pg_port,pg_db,chunksize,target_table
+    ):
     url_prefix ='https://github.com/DataTalksClub/nyc-tlc-data/releases/download/yellow/'
     url=f'{url_prefix}/yellow_tripdata_{year}-{month:02d}.csv.gz'
+    target_table=f"{target_table}_{year}_{month:02d}"
     engine =create_engine(f'postgresql://{pg_user}:{pg_user_pw}@{pg_host}:{pg_port}/{pg_db}')
     with engine.connect() as connection:
-        print(connection.execute(text("SELECT current_database()")).scalar())
-        print(connection.execute(text("SELECT current_schema()")).scalar())
-    ingest_data(url,engine,target_table,chunksize)
+        click.echo(connection.execute(text("SELECT current_database()")).scalar())
+        click.echo(connection.execute(text("SELECT current_schema()")).scalar())
+        ingest_data(url,engine,target_table,chunksize)
+
 
 if __name__=='__main__':
     run()
-
