@@ -4,6 +4,7 @@ __pycache__/
 *$py.class
 *.parquet
 *.toml
+!pipeline/pyproject.toml
 *.lock
 
 # C extensions
