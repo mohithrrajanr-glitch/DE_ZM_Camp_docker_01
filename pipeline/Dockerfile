@@ -1,23 +1,27 @@
-FROM python:3.13.11-slim
 
-# Copy the uv binary into the image
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/
+FROM python:3.12-slim
 
-# Set the working directory
+# Copy a pinned uv version instead of always using "latest"
+COPY --from=ghcr.io/astral-sh/uv:0.8.0 /uv /usr/local/bin/uv
+
 WORKDIR /app
 
-# Add the virtual environment to PATH
-ENV PATH="/app/.venv/bin:$PATH"
+# Prevent uv from keeping downloaded package files
+ENV UV_NO_CACHE=1 \
+    PATH="/app/.venv/bin:$PATH"
 
-# Copy dependency files first (better layer caching)
-COPY pyproject.toml uv.lock .python-version ./
+# Copy dependency files first for Docker layer caching
+COPY pyproject.toml uv.lock ./
 
-# Create/install the virtual environment
-RUN uv sync --locked
+# Install only production dependencies
+# --no-install-project is useful when this is just a script,
+# not an installable Python package.
+RUN uv sync \
+    --locked \
+    --no-dev \
+    --no-install-project
 
-# Copy the application code
-COPY pipeline.py .
+COPY ingest_data.py ./
 
-# Run the application
-#ENTRYPOINT ["python", "pipeline.py"]
-ENTRYPOINT ["bash", "-c", "python pipeline.py \"$@\"", "--"]
+# Arguments passed to docker run are automatically appended
+ENTRYPOINT ["python", "ingest_data.py"]

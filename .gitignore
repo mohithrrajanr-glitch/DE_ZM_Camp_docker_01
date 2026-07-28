@@ -2,6 +2,9 @@
 __pycache__/
 *.py[codz]
 *$py.class
+*.parquet
+*.toml
+*.lock
 
 # C extensions
 *.so

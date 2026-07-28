@@ -288,7 +288,6 @@ from tqdm.auto import tqdm
 
 
 import math
-from tqdm.auto import tqdm
 
 total_rows =len(df)
 chunk_size =100_000

@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: ny_taxi_postgres
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: ny_taxi
+    ports:
+      - "5432:5432"
+    volumes:
+      - ny_taxi_postgres_data:/var/lib/postgresql
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: root
+    ports:
+      - "8085:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      - postgres
+
+  taxi_ingest:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: taxi_ingest:v001
+    depends_on:
+      - postgres
+    command:
+      - --pg_user=root
+      - --pg_user_pw=root
+      - --pg_host=postgres
+      - --pg_port=5432
+      - --pg_db=ny_taxi
+      - --target_table=yellow_taxi_trips
+      - --year=2021
+      - --month=1
+      - --chunksize=100000
+
+volumes:
+  ny_taxi_postgres_data:
+  pgadmin_data:
